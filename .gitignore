@@ -1,0 +1,26 @@
+# 备份与临时文件（不要提交到仓库）
+_backup_original/
+git_guides/
+GIT_6人分工提交指南.md
+PLAN.md
+.tools/
+code_screenshots/
+*.png
+
+# 后端构建产物
+backend/target/
+backend/data/
+*.class
+*.log
+
+# 前端依赖与构建产物
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# IDE 与系统文件
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
