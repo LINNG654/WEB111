@@ -22,9 +22,9 @@ public class FlowController {
 
     @PostMapping("/report")
     public Result<Area> report(@RequestBody Map<String, Object> body) {
-        Long areaId = Long.valueOf(body.get("areaId").toString());
-        String type = body.get("type").toString();
-        Integer delta = Integer.valueOf(body.get("delta").toString());
+        Long areaId = body.get("areaId") == null ? null : Long.valueOf(body.get("areaId").toString());
+        String type = body.get("type") == null ? null : body.get("type").toString();
+        Integer delta = body.get("delta") == null ? null : Integer.valueOf(body.get("delta").toString());
         return Result.ok(flowService.report(areaId, type, delta));
     }
 }
