@@ -7,6 +7,8 @@ import com.scenic.area.mapper.AreaMapper;
 import com.scenic.common.BusinessException;
 import com.scenic.common.LevelUtil;
 import com.scenic.common.PageResult;
+import com.scenic.warning.entity.WarningRecord;
+import com.scenic.warning.mapper.WarningRecordMapper;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -19,9 +21,11 @@ import java.util.List;
 public class AreaService {
 
     private final AreaMapper areaMapper;
+    private final WarningRecordMapper warningMapper;
 
-    public AreaService(AreaMapper areaMapper) {
+    public AreaService(AreaMapper areaMapper, WarningRecordMapper warningMapper) {
         this.areaMapper = areaMapper;
+        this.warningMapper = warningMapper;
     }
 
     /** 区域分页查询（按名称模糊搜索、更新时间倒序） */
@@ -105,21 +109,42 @@ public class AreaService {
         return area;
     }
 
-    /** 删除区域 */
+    /** 删除区域（若存在未处理预警则拦截） */
     public void delete(Long id) {
         Area area = areaMapper.selectById(id);
         if (area == null) {
             throw new BusinessException(404, "区域不存在");
         }
+        Long pending = warningMapper.selectCount(
+                new LambdaQueryWrapper<WarningRecord>()
+                        .eq(WarningRecord::getAreaId, id)
+                        .eq(WarningRecord::getHandled, 0)
+        );
+        if (pending != null && pending > 0) {
+            throw new BusinessException(400, "该区域存在未处理预警，请先处理后再删除");
+        }
         areaMapper.deleteById(id);
     }
 
-    /** 阈值变动后重算等级 */
+    /** 阈值变动后重算等级，若等级升至拥挤/超载则补充一条预警记录 */
     private void refreshLevelAndWarn(Area area) {
         int count = area.getCurrentCount() == null ? 0 : area.getCurrentCount();
+        String oldLevel = area.getLevel();
         String newLevel = LevelUtil.compute(count, area.getCrowdThreshold(), area.getOverloadThreshold());
+        LocalDateTime now = LocalDateTime.now();
         area.setLevel(newLevel);
-        area.setUpdateTime(LocalDateTime.now());
+        area.setUpdateTime(now);
+
+        if (!newLevel.equals(oldLevel) && (LevelUtil.CROWDED.equals(newLevel) || LevelUtil.OVERLOAD.equals(newLevel))) {
+            WarningRecord w = new WarningRecord();
+            w.setAreaId(area.getId());
+            w.setLevel(newLevel);
+            w.setCurrentCount(count);
+            w.setThresholdValue(LevelUtil.thresholdOf(newLevel, area.getCrowdThreshold(), area.getOverloadThreshold()));
+            w.setHandled(0);
+            w.setCreateTime(now);
+            warningMapper.insert(w);
+        }
     }
 
     private String checkName(String name) {
