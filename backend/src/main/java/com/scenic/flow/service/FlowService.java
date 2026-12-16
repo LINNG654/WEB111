@@ -3,8 +3,11 @@ package com.scenic.flow.service;
 import com.scenic.area.entity.Area;
 import com.scenic.area.mapper.AreaMapper;
 import com.scenic.common.BusinessException;
+import com.scenic.common.LevelUtil;
 import com.scenic.flow.entity.FlowEvent;
 import com.scenic.flow.mapper.FlowEventMapper;
+import com.scenic.warning.entity.WarningRecord;
+import com.scenic.warning.mapper.WarningRecordMapper;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -13,17 +16,21 @@ import java.time.LocalDateTime;
  * 客流模拟上报服务：
  * 1. 校验区域、方向（IN/OUT）与人数
  * 2. 更新区域当前人数（离开下限为 0）并写入 flow_event 流水
+ * 3. 重算拥挤等级，达到拥挤/超载时自动生成预警记录
  */
 @Service
 public class FlowService {
 
     private final AreaMapper areaMapper;
     private final FlowEventMapper flowEventMapper;
+    private final WarningRecordMapper warningMapper;
 
     public FlowService(AreaMapper areaMapper,
-                       FlowEventMapper flowEventMapper) {
+                       FlowEventMapper flowEventMapper,
+                       WarningRecordMapper warningMapper) {
         this.areaMapper = areaMapper;
         this.flowEventMapper = flowEventMapper;
+        this.warningMapper = warningMapper;
     }
 
     public Area report(Long areaId, String type, Integer delta) {
@@ -55,8 +62,22 @@ public class FlowService {
         event.setEventTime(now);
         flowEventMapper.insert(event);
 
-        // 3. 更新区域表
+        // 3. 重算等级；达到拥挤/超载状态时生成预警记录
+        String newLevel = LevelUtil.compute(newCount, area.getCrowdThreshold(), area.getOverloadThreshold());
+        if (LevelUtil.CROWDED.equals(newLevel) || LevelUtil.OVERLOAD.equals(newLevel)) {
+            WarningRecord warning = new WarningRecord();
+            warning.setAreaId(areaId);
+            warning.setLevel(newLevel);
+            warning.setCurrentCount(newCount);
+            warning.setThresholdValue(LevelUtil.thresholdOf(newLevel, area.getCrowdThreshold(), area.getOverloadThreshold()));
+            warning.setHandled(0);
+            warning.setCreateTime(now);
+            warningMapper.insert(warning);
+        }
+
+        // 4. 更新区域表
         area.setCurrentCount(newCount);
+        area.setLevel(newLevel);
         area.setUpdateTime(now);
         areaMapper.updateById(area);
         return area;
