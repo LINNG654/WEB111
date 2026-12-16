@@ -9,6 +9,7 @@ import com.scenic.flow.mapper.FlowEventMapper;
 import com.scenic.warning.entity.WarningRecord;
 import com.scenic.warning.mapper.WarningRecordMapper;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 
@@ -16,7 +17,7 @@ import java.time.LocalDateTime;
  * 客流模拟上报服务：
  * 1. 校验区域、方向（IN/OUT）与人数
  * 2. 更新区域当前人数（离开下限为 0）并写入 flow_event 流水
- * 3. 重算拥挤等级，达到拥挤/超载时自动生成预警记录
+ * 3. 重算拥挤等级，若等级变化且达到拥挤/超载则自动生成预警记录
  */
 @Service
 public class FlowService {
@@ -33,6 +34,7 @@ public class FlowService {
         this.warningMapper = warningMapper;
     }
 
+    @Transactional
     public Area report(Long areaId, String type, Integer delta) {
         if (areaId == null) {
             throw new BusinessException(400, "请选择区域");
@@ -62,9 +64,11 @@ public class FlowService {
         event.setEventTime(now);
         flowEventMapper.insert(event);
 
-        // 3. 重算等级；达到拥挤/超载状态时生成预警记录
+        // 3. 重算等级；若等级发生变化且进入拥挤/超载状态，生成预警记录
+        String oldLevel = area.getLevel();
         String newLevel = LevelUtil.compute(newCount, area.getCrowdThreshold(), area.getOverloadThreshold());
-        if (LevelUtil.CROWDED.equals(newLevel) || LevelUtil.OVERLOAD.equals(newLevel)) {
+        if (!newLevel.equals(oldLevel)
+                && (LevelUtil.CROWDED.equals(newLevel) || LevelUtil.OVERLOAD.equals(newLevel))) {
             WarningRecord warning = new WarningRecord();
             warning.setAreaId(areaId);
             warning.setLevel(newLevel);
