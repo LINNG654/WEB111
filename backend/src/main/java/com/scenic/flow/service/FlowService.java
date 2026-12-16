@@ -11,8 +11,8 @@ import java.time.LocalDateTime;
 
 /**
  * 客流模拟上报服务：
- * 1. 校验区域
- * 2. 更新区域当前人数并写入 flow_event 流水
+ * 1. 校验区域、方向（IN/OUT）与人数
+ * 2. 更新区域当前人数（离开下限为 0）并写入 flow_event 流水
  */
 @Service
 public class FlowService {
@@ -34,16 +34,23 @@ public class FlowService {
         if (area == null) {
             throw new BusinessException(404, "区域不存在");
         }
+        if (delta == null || delta <= 0) {
+            throw new BusinessException(400, "变动人数必须为正整数");
+        }
+        String flowType = type == null ? "" : type.trim().toUpperCase();
+        if (!"IN".equals(flowType) && !"OUT".equals(flowType)) {
+            throw new BusinessException(400, "类型仅支持 IN 或 OUT");
+        }
 
-        // 1. 计算最新人数
+        // 1. 计算最新人数（OUT 下限保护为 0）
         int oldCount = area.getCurrentCount() == null ? 0 : area.getCurrentCount();
-        int newCount = "IN".equals(type) ? oldCount + delta : oldCount - delta;
+        int newCount = "IN".equals(flowType) ? oldCount + delta : Math.max(0, oldCount - delta);
         LocalDateTime now = LocalDateTime.now();
 
         // 2. 记录客流流水
         FlowEvent event = new FlowEvent();
         event.setAreaId(areaId);
-        event.setType(type);
+        event.setType(flowType);
         event.setDelta(delta);
         event.setEventTime(now);
         flowEventMapper.insert(event);
