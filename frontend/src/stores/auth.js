@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import { loginApi } from '@/api/auth'
+import { loginApi, logoutApi } from '@/api/auth'
 
 const STORAGE_KEY = 'scenic_user'
 
@@ -35,9 +35,13 @@ export const useAuthStore = defineStore('auth', () => {
     return data
   }
 
-  // 初版：仅清空本地缓存的用户信息
-  function logout() {
-    setUser(null)
+  // 退出登录：调用后端接口销毁 HttpSession，再清理本地登录态
+  async function logout() {
+    try {
+      await logoutApi()
+    } finally {
+      setUser(null)
+    }
   }
 
   return { user, isLoggedIn, role, isAdmin, login, logout, setUser }
