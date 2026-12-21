@@ -17,8 +17,8 @@
             clearable
             style="width: 130px"
           >
-            <el-option label="未处理" :value="true" />
-            <el-option label="已处理" :value="false" />
+            <el-option label="未处理" :value="0" />
+            <el-option label="已处理" :value="1" />
           </el-select>
         </el-form-item>
 
@@ -85,8 +85,8 @@
 
         <el-table-column label="处理状态" width="110" align="center">
           <template #default="{ row }">
-            <el-tag :type="row.handled === true ? 'success' : 'danger'" effect="light" round>
-              {{ row.handled === true ? '已处理' : '未处理' }}
+            <el-tag :type="row.handled === 1 ? 'success' : 'danger'" effect="light" round>
+              {{ row.handled === 1 ? '已处理' : '未处理' }}
             </el-tag>
           </template>
         </el-table-column>
@@ -100,11 +100,11 @@
             <el-button
               link
               type="primary"
-              :disabled="row.handled === true"
+              :disabled="row.handled === 1"
               :loading="handlingId === row.id"
               @click="handleWarning(row)"
             >
-              {{ row.handled === true ? '已处理' : '标记处理' }}
+              {{ row.handled === 1 ? '已处理' : '标记处理' }}
             </el-button>
           </template>
         </el-table-column>
