@@ -170,6 +170,8 @@ const overloadCount = computed(() => areas.value.filter((item) => item.level ===
 
 let pollTimer = null
 let polling = false
+let initialized = false
+const knownWarningIds = new Set()
 
 function normalizePage(data) {
   if (Array.isArray(data)) {
@@ -218,8 +220,17 @@ async function fetchWarnings() {
     const records = normalizePage(data).records.filter((item) => Number(item.handled) === 0)
     pendingWarnings.value = records
 
-    // 初版：每轮轮询都会提示当前所有未处理预警，尚未按预警 ID 去重
-    records.forEach((item) => notifyWarning(item))
+    if (!initialized) {
+      // 首屏只记录已有预警，避免进入页面时集中弹出历史通知
+      records.forEach((item) => knownWarningIds.add(item.id))
+      initialized = true
+      return
+    }
+
+    // 只对首次出现的新预警弹窗，同一预警不在后续轮询中重复提醒
+    const freshWarnings = records.filter((item) => !knownWarningIds.has(item.id))
+    freshWarnings.forEach((item) => knownWarningIds.add(item.id))
+    freshWarnings.forEach((item) => notifyWarning(item))
   } catch (e) {
     // 轮询失败时保留上一次数据，错误提示由请求拦截器统一处理
   }
