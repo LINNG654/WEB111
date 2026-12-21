@@ -3,7 +3,7 @@
 </template>
 
 <script setup>
-import { nextTick, onMounted, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import * as echarts from 'echarts'
 import chartTheme from '@/utils/theme'
 
@@ -14,13 +14,19 @@ const props = defineProps({
 
 const chartRef = ref(null)
 let chartInstance = null
+let resizeHandler = null
 
 function renderChart() {
   if (!chartRef.value) return
   if (!chartInstance) {
     chartInstance = echarts.init(chartRef.value, chartTheme)
   }
-  chartInstance.setOption(props.option)
+  // 切换统计条件时全量刷新，避免旧系列残留
+  chartInstance.setOption(props.option, true)
+}
+
+function handleResize() {
+  chartInstance?.resize()
 }
 
 watch(
@@ -29,7 +35,22 @@ watch(
   { deep: true }
 )
 
-onMounted(renderChart)
+onMounted(() => {
+  renderChart()
+  resizeHandler = handleResize
+  window.addEventListener('resize', resizeHandler)
+})
+
+onBeforeUnmount(() => {
+  if (resizeHandler) {
+    window.removeEventListener('resize', resizeHandler)
+    resizeHandler = null
+  }
+  if (chartInstance) {
+    chartInstance.dispose()
+    chartInstance = null
+  }
+})
 </script>
 
 <style scoped>
