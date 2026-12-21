@@ -62,7 +62,7 @@ public class WarningService {
             areaNameMap.put(a.getId(), a.getName());
         }
         for (WarningRecord w : result.getRecords()) {
-            w.setAreaName(areaNameMap.get(w.getAreaId()));
+            w.setAreaName(areaNameMap.getOrDefault(w.getAreaId(), "已删除区域"));
         }
 
         return new PageResult<>(result.getRecords(), result.getTotal(), result.getCurrent(), result.getSize());
@@ -74,13 +74,16 @@ public class WarningService {
         if (record == null) {
             throw new BusinessException(404, "预警记录不存在");
         }
+        if (record.getHandled() != null && record.getHandled() == 1) {
+            throw new BusinessException(400, "该预警已处理，请勿重复操作");
+        }
         record.setHandled(1);
         record.setHandlerId(handlerId);
         record.setHandleTime(LocalDateTime.now());
         warningMapper.updateById(record);
 
         Area area = areaMapper.selectById(record.getAreaId());
-        record.setAreaName(area == null ? null : area.getName());
+        record.setAreaName(area == null ? "已删除区域" : area.getName());
         return record;
     }
 }
