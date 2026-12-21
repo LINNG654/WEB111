@@ -32,7 +32,7 @@ public class StatsService {
 
     /** 近 N 天（默认 7 天）每天进入/离开总人数趋势 */
     public Map<String, Object> trend(Long areaId, int days) {
-        int n = days;
+        int n = days < 1 ? 7 : Math.min(days, 30);
         LocalDate today = LocalDate.now();
         LocalDate startDay = today.minusDays(n - 1L);
         LocalDateTime startTime = startDay.atStartOfDay();
@@ -56,13 +56,11 @@ public class StatsService {
             }
         }
 
-        Set<LocalDate> activeDays = new TreeSet<>();
-        activeDays.addAll(inMap.keySet());
-        activeDays.addAll(outMap.keySet());
         List<String> dates = new ArrayList<>();
         List<Integer> inList = new ArrayList<>();
         List<Integer> outList = new ArrayList<>();
-        for (LocalDate d : activeDays) {
+        for (int i = 0; i < n; i++) {
+            LocalDate d = startDay.plusDays(i);
             dates.add(d.format(DATE_FMT));
             inList.add(inMap.getOrDefault(d, 0));
             outList.add(outMap.getOrDefault(d, 0));
@@ -77,7 +75,7 @@ public class StatsService {
 
     /** 区域当前在园人数排行（降序取前 topN） */
     public List<Map<String, Object>> ranking(int topN) {
-        int limit = topN;
+        int limit = topN < 1 ? 10 : topN;
         List<Area> areas = areaMapper.selectList(
                 new LambdaQueryWrapper<Area>().orderByDesc(Area::getCurrentCount)
         );
