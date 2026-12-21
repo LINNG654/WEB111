@@ -1,0 +1,64 @@
+:root {
+  --scenic-primary: #409eff;
+  --scenic-bg: #f5f7fb;
+  --scenic-card-bg: #ffffff;
+  --scenic-text: #303133;
+  --scenic-text-secondary: #909399;
+  --scenic-border: #e4e7ed;
+  --scenic-normal: #67c23a;
+  --scenic-crowded: #e6a23c;
+  --scenic-overload: #f56c6c;
+  --scenic-radius: 12px;
+  --scenic-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+  color: var(--scenic-text);
+  background: var(--scenic-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.page-container {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px 20px 40px;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c0c4cc;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@media (max-width: 768px) {
+  .page-container {
+    padding: 16px 12px 32px;
+  }
+}
