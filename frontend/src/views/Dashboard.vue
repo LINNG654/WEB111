@@ -38,7 +38,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { ElNotification } from 'element-plus'
 import AreaCard from '@/components/AreaCard.vue'
 import LevelTag from '@/components/LevelTag.vue'
@@ -53,6 +53,7 @@ const loading = ref(false)
 const lastUpdated = ref('')
 const levelMap = ref({})
 let pollTimer = null
+let initialized = false
 
 const totalCount = computed(() =>
   areas.value.reduce((sum, item) => sum + (Number(item.currentCount) || 0), 0)
@@ -81,7 +82,7 @@ async function fetchAreas(silent = false) {
 
     list.forEach((item) => {
       const oldLevel = levelMap.value[item.id]
-      if (oldLevel !== item.level) {
+      if (initialized && oldLevel && oldLevel !== item.level) {
         notifyLevelChange(item, oldLevel, item.level)
       }
       levelMap.value[item.id] = item.level
@@ -89,6 +90,7 @@ async function fetchAreas(silent = false) {
 
     areas.value = list
     lastUpdated.value = new Date().toLocaleTimeString('zh-CN', { hour12: false })
+    initialized = true
   } catch (e) {
     // 轮询失败时保留上一次数据，错误提示由请求拦截器统一处理
   } finally {
@@ -99,6 +101,13 @@ async function fetchAreas(silent = false) {
 onMounted(() => {
   fetchAreas()
   pollTimer = setInterval(() => fetchAreas(true), POLL_INTERVAL)
+})
+
+onUnmounted(() => {
+  if (pollTimer) {
+    clearInterval(pollTimer)
+    pollTimer = null
+  }
 })
 </script>
 
